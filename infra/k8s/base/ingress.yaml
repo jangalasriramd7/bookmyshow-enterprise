@@ -1,0 +1,48 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bms-api
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/security-groups: REPLACE_WITH_API_ALB_SECURITY_GROUP_ID
+    alb.ingress.kubernetes.io/manage-backend-security-group-rules: "true"
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/certificate-arn: REPLACE_WITH_ACM_CERTIFICATE_ARN
+    alb.ingress.kubernetes.io/healthcheck-path: /actuator/health/readiness
+    alb.ingress.kubernetes.io/success-codes: "200"
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /api/v1/catalog
+            pathType: Prefix
+            backend:
+              service: { name: catalog, port: { number: 80 } }
+          - path: /api/v1/admin/catalog
+            pathType: Prefix
+            backend:
+              service: { name: catalog, port: { number: 80 } }
+          - path: /api/v1/inventory
+            pathType: Prefix
+            backend:
+              service: { name: seat-inventory, port: { number: 80 } }
+          - path: /api/v1/seat-holds
+            pathType: Prefix
+            backend:
+              service: { name: seat-inventory, port: { number: 80 } }
+          - path: /api/v1/bookings
+            pathType: Prefix
+            backend:
+              service: { name: booking, port: { number: 80 } }
+          - path: /api/v1/payments
+            pathType: Prefix
+            backend:
+              service: { name: payment, port: { number: 80 } }
+          - path: /api/v1/webhooks
+            pathType: Prefix
+            backend:
+              service: { name: payment, port: { number: 80 } }

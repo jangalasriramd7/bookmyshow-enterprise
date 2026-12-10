@@ -1,0 +1,28 @@
+global:
+  awsRegion: ap-south-1
+  kafkaBootstrapServers: REPLACE_WITH_STAGING_MSK_SASL_IAM_BOOTSTRAP
+  oidcIssuerUri: https://auth-staging.example.com/realms/bms
+  corsAllowedOrigins: https://www.example.com
+  redisHost: REPLACE_WITH_STAGING_REDIS_ENDPOINT
+  ingress:
+    enabled: true
+    certificateArn: REPLACE_WITH_STAGING_ACM_CERTIFICATE_ARN
+    securityGroupId: REPLACE_WITH_STAGING_API_ALB_SECURITY_GROUP_ID
+services:
+  seat-inventory:
+    replicas: 2
+    tag: REPLACE_WITH_IMMUTABLE_GIT_SHA
+  booking:
+    replicas: 2
+    tag: REPLACE_WITH_IMMUTABLE_GIT_SHA
+  payment:
+    replicas: 2
+    tag: REPLACE_WITH_IMMUTABLE_GIT_SHA
+  catalog:
+    replicas: 2
+    tag: REPLACE_WITH_IMMUTABLE_GIT_SHA
+autoscaling:
+  minReplicas: 2
+  maxReplicas: 8
+podDisruptionBudget:
+  minAvailable: 1

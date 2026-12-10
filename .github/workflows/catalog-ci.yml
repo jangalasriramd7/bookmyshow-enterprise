@@ -1,0 +1,21 @@
+name: catalog-ci
+on:
+  push:
+    paths: ["services/catalog-service/**"]
+  pull_request:
+    paths: ["services/catalog-service/**"]
+jobs:
+  test-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Test and package
+        working-directory: services/catalog-service
+        run: mvn -B verify
+      - name: Build container
+        run: docker build -t bms/catalog:${{ github.sha }} services/catalog-service

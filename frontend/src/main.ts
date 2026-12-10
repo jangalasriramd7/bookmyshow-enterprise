@@ -1,0 +1,11 @@
+import { bootstrapApplication } from '@angular/platform-browser';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
+import { AppComponent } from './app/app.component';
+import { routes } from './app/app.routes';
+import { authInterceptor } from './app/core/auth.interceptor';
+import { AuthService } from './app/core/auth.service';
+
+bootstrapApplication(AppComponent, {
+  providers: [provideRouter(routes), provideHttpClient(withInterceptors([authInterceptor]))]
+}).then(async app => app.injector.get(AuthService).initialize()).catch(console.error);

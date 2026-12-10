@@ -1,0 +1,9 @@
+{
+  "/api/v1/catalog": {"target":"http://localhost:8084","secure":false,"changeOrigin":true},
+  "/api/v1/admin/catalog": {"target":"http://localhost:8084","secure":false,"changeOrigin":true},
+  "/api/v1/inventory": {"target":"http://localhost:8081","secure":false,"changeOrigin":true},
+  "/api/v1/seat-holds": {"target":"http://localhost:8081","secure":false,"changeOrigin":true},
+  "/api/v1/bookings": {"target":"http://localhost:8082","secure":false,"changeOrigin":true},
+  "/api/v1/payments": {"target":"http://localhost:8083","secure":false,"changeOrigin":true},
+  "/api/v1/webhooks": {"target":"http://localhost:8083","secure":false,"changeOrigin":true}
+}

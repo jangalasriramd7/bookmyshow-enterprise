@@ -1,0 +1,20 @@
+aws_region = "ap-south-1"
+project = "bms"
+environment = "staging"
+vpc_cidr = "10.42.0.0/16"
+cluster_version = "1.34"
+eks_node_instance_types = ["m6i.large"]
+eks_min_size = 2
+eks_desired_size = 2
+eks_max_size = 4
+db_instance_class = "db.t4g.medium"
+db_allocated_storage = 100
+db_max_allocated_storage = 300
+msk_instance_type = "kafka.m5.large"
+redis_node_type = "cache.t4g.small"
+redis_num_cache_clusters = 2
+github_repository = "YOUR_ORG/YOUR_REPOSITORY"
+# Keep the EKS API private. Use a runner inside the VPC/VPN to deploy.
+cluster_endpoint_public_access_cidrs = []
+# Configure an HTTPS API ALB DNS name only after ingress controller creates it.
+# api_origin_domain = "api-dev.example.com"

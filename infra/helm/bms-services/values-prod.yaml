@@ -1,0 +1,30 @@
+global:
+  awsRegion: ap-south-1
+  kafkaBootstrapServers: REPLACE_WITH_PROD_MSK_SASL_IAM_BOOTSTRAP
+  oidcIssuerUri: https://auth-prod.example.com/realms/bms
+  corsAllowedOrigins: https://www.example.com
+  redisHost: REPLACE_WITH_PROD_REDIS_ENDPOINT
+  ingress:
+    enabled: true
+    certificateArn: REPLACE_WITH_PROD_ACM_CERTIFICATE_ARN
+    securityGroupId: REPLACE_WITH_PROD_API_ALB_SECURITY_GROUP_ID
+services:
+  seat-inventory:
+    replicas: 3
+    tag: REPLACE_WITH_IMMUTABLE_GIT_SHA
+  booking:
+    replicas: 3
+    tag: REPLACE_WITH_IMMUTABLE_GIT_SHA
+  payment:
+    replicas: 3
+    tag: REPLACE_WITH_IMMUTABLE_GIT_SHA
+  catalog:
+    replicas: 3
+    tag: REPLACE_WITH_IMMUTABLE_GIT_SHA
+autoscaling:
+  minReplicas: 3
+  maxReplicas: 20
+podDisruptionBudget:
+  minAvailable: 2
+podDisruptionBudget:
+  minAvailable: 2

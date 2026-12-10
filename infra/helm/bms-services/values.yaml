@@ -1,0 +1,68 @@
+global:
+  awsRegion: ap-south-1
+  kafkaBootstrapServers: REPLACE_WITH_MSK_SASL_IAM_BOOTSTRAP
+  oidcIssuerUri: https://auth.example.com/realms/bms
+  corsAllowedOrigins: https://www.example.com
+  redisHost: REPLACE_WITH_REDIS_ENDPOINT
+  otelEndpoint: http://otel-collector.observability.svc.cluster.local:4318/v1/traces
+  internalSecretName: bms-internal
+  kafkaIamAuth: true
+  ingress:
+    enabled: true
+    certificateArn: REPLACE_WITH_ACM_CERTIFICATE_ARN
+    securityGroupId: REPLACE_WITH_API_ALB_SECURITY_GROUP_ID
+    scheme: internet-facing
+services:
+  seat-inventory:
+    enabled: true
+    port: 8081
+    replicas: 2
+    image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/bms/seat-inventory
+    tag: latest
+    dbSecret: bms-db
+    internalApi: true
+    resources:
+      requests: { cpu: 250m, memory: 512Mi }
+      limits: { cpu: "1", memory: 1Gi }
+  booking:
+    enabled: true
+    port: 8082
+    replicas: 2
+    image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/bms/booking
+    tag: latest
+    dbSecret: bms-booking-db
+    internalApi: true
+    resources:
+      requests: { cpu: 250m, memory: 512Mi }
+      limits: { cpu: "1", memory: 1Gi }
+  payment:
+    enabled: true
+    port: 8083
+    replicas: 2
+    image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/bms/payment
+    tag: latest
+    dbSecret: bms-payment-db
+    paymentWebhookSecret: payment-webhook
+    resources:
+      requests: { cpu: 250m, memory: 512Mi }
+      limits: { cpu: "1", memory: 1Gi }
+  catalog:
+    enabled: true
+    port: 8084
+    replicas: 2
+    image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/bms/catalog
+    tag: latest
+    dbSecret: bms-catalog-db
+    dbUrlEnvName: CATALOG_DB_URL
+    mongoSecret: bms-catalog-mongo
+    resources:
+      requests: { cpu: 250m, memory: 512Mi }
+      limits: { cpu: "1", memory: 1Gi }
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 12
+  cpuUtilization: 65
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1

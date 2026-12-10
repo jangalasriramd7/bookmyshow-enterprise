@@ -1,0 +1,91 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: seat-inventory
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: seat-inventory }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: booking
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: booking }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: payment
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: payment }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: catalog
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: catalog }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: seat-inventory
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: seat-inventory }
+  minReplicas: 2
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 65 }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: booking
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: booking }
+  minReplicas: 2
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 65 }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: payment
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: payment }
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 65 }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: catalog
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: catalog }
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 65 }

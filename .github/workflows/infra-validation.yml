@@ -1,0 +1,60 @@
+name: infra-validation
+
+on:
+  pull_request:
+    paths:
+      - "infra/**"
+      - "tests/**"
+      - "services/**/Dockerfile"
+      - "frontend/**"
+      - ".github/workflows/**"
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - "tests/**"
+      - "services/**/Dockerfile"
+      - "frontend/**"
+      - ".github/workflows/**"
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+      - name: Format Terraform files
+        working-directory: infra/terraform
+        run: terraform fmt -recursive
+      - name: Initialize modules and providers
+        working-directory: infra/terraform
+        run: terraform init -backend=false
+      - name: Validate infrastructure
+        working-directory: infra/terraform
+        run: terraform validate
+
+  kubernetes-and-helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: "v1.34.0"
+      - uses: azure/setup-helm@v4
+        with:
+          version: "v3.17.1"
+      - name: Render all Kustomize overlays
+        run: |
+          set -euo pipefail
+          for environment in dev qa staging prod; do
+            kubectl kustomize "infra/k8s/overlays/${environment}" > "/tmp/bms-${environment}.yaml"
+          done
+      - name: Lint Helm chart
+        run: helm lint infra/helm/bms-services
+      - name: Render Helm chart
+        run: helm template bms infra/helm/bms-services --namespace bms > /tmp/bms-helm.yaml

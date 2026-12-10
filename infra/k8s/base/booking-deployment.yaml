@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: booking
+  labels: { app: booking }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: booking }
+  template:
+    metadata:
+      labels: { app: booking }
+    spec:
+      serviceAccountName: booking
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app: booking }
+      containers:
+        - name: booking
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/bms/booking:IMAGE_TAG
+          ports: [{ name: http, containerPort: 8082 }]
+          env:
+            - name: DB_URL
+              valueFrom: { secretKeyRef: { name: bms-booking-db, key: jdbc-url } }
+            - name: DB_USERNAME
+              valueFrom: { secretKeyRef: { name: bms-booking-db, key: username } }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: bms-booking-db, key: password } }
+            - name: SEAT_INVENTORY_URL
+              value: http://seat-inventory
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              valueFrom: { configMapKeyRef: { name: bms-runtime, key: kafka-bootstrap-servers } }
+            - name: AWS_REGION
+              valueFrom: { configMapKeyRef: { name: bms-runtime, key: aws-region } }
+            - name: SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL
+              value: SASL_SSL
+            - name: SPRING_KAFKA_PROPERTIES_SASL_MECHANISM
+              value: AWS_MSK_IAM
+            - name: SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG
+              value: "software.amazon.msk.auth.iam.IAMLoginModule required;"
+            - name: SPRING_KAFKA_PROPERTIES_SASL_CLIENT_CALLBACK_HANDLER_CLASS
+              value: software.amazon.msk.auth.iam.IAMClientCallbackHandler
+            - name: OIDC_ISSUER_URI
+              valueFrom: { configMapKeyRef: { name: bms-runtime, key: oidc-issuer-uri } }
+            - name: CORS_ALLOWED_ORIGINS
+              valueFrom: { configMapKeyRef: { name: bms-runtime, key: cors-allowed-origins } }
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otel-collector.observability.svc.cluster.local:4318/v1/traces
+            - name: TRACING_SAMPLING_PROBABILITY
+              value: "0.1"
+            - name: INTERNAL_API_KEY
+              valueFrom: { secretKeyRef: { name: bms-internal, key: INTERNAL_API_KEY } }
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: booking
+spec:
+  selector: { app: booking }
+  ports: [{ name: http, port: 80, targetPort: http }]

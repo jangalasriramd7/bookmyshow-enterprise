@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bms-runtime
+  labels:
+    {{- include "bms.labels" . | nindent 4 }}
+data:
+  aws-region: {{ .Values.global.awsRegion | quote }}
+  kafka-bootstrap-servers: {{ .Values.global.kafkaBootstrapServers | quote }}
+  oidc-issuer-uri: {{ .Values.global.oidcIssuerUri | quote }}
+  cors-allowed-origins: {{ .Values.global.corsAllowedOrigins | quote }}
+  redis-host: {{ .Values.global.redisHost | quote }}

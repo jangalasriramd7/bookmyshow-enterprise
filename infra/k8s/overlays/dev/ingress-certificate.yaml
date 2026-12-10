@@ -1,0 +1,8 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bms-api
+  annotations:
+    alb.ingress.kubernetes.io/certificate-arn: REPLACE_DEV_ACM_CERT
+    alb.ingress.kubernetes.io/security-groups: REPLACE_WITH_DEV_API_ALB_SECURITY_GROUP_ID
+    alb.ingress.kubernetes.io/manage-backend-security-group-rules: "true"

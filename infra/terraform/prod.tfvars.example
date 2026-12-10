@@ -1,0 +1,21 @@
+aws_region = "ap-south-1"
+project = "bms"
+environment = "prod"
+vpc_cidr = "10.50.0.0/16"
+cluster_version = "1.34"
+eks_node_instance_types = ["m6i.large", "m6i.xlarge"]
+eks_min_size = 3
+eks_desired_size = 6
+eks_max_size = 20
+db_instance_class = "db.r6g.large"
+db_allocated_storage = 500
+db_max_allocated_storage = 2000
+msk_instance_type = "kafka.m7g.large"
+redis_node_type = "cache.r7g.large"
+redis_num_cache_clusters = 3
+github_repository = "YOUR_ORG/YOUR_REPOSITORY"
+cluster_endpoint_public_access_cidrs = []
+# Set frontend aliases and an ACM certificate issued in us-east-1 before enabling aliases.
+# frontend_domain_aliases = ["www.example.com"]
+# acm_certificate_arn = "arn:aws:acm:us-east-1:ACCOUNT:certificate/..."
+# api_origin_domain = "api.example.com"

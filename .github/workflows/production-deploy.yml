@@ -1,0 +1,109 @@
+name: production-deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "services/**"
+      - "frontend/**"
+      - "infra/k8s/**"
+      - ".github/workflows/production-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build-deploy:
+    # This runner must be inside the VPC (or connected through the approved VPN):
+    # the default EKS API endpoint created by Terraform is private.
+    runs-on: [self-hosted, bms-eks-deploy]
+    environment: ${{ vars.DEPLOY_ENVIRONMENT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Configure AWS credentials with GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push immutable service images
+        env:
+          ECR_REGISTRY: ${{ steps.ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          for service in seat-inventory booking payment catalog; do
+            docker build -t "${ECR_REGISTRY}/bms/${service}:${IMAGE_TAG}" "services/${service}-service"
+            docker push "${ECR_REGISTRY}/bms/${service}:${IMAGE_TAG}"
+          done
+
+      - name: Build Angular frontend
+        working-directory: frontend
+        run: |
+          npm install --no-audit --no-fund
+          npm run build -- --configuration production
+
+      - name: Inject environment-specific identity configuration
+        env:
+          KEYCLOAK_URL: ${{ vars.KEYCLOAK_URL }}
+          KEYCLOAK_REALM: ${{ vars.KEYCLOAK_REALM }}
+          KEYCLOAK_CLIENT_ID: ${{ vars.KEYCLOAK_CLIENT_ID }}
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const config = {
+            keycloakUrl: process.env.KEYCLOAK_URL,
+            keycloakRealm: process.env.KEYCLOAK_REALM,
+            keycloakClientId: process.env.KEYCLOAK_CLIENT_ID
+          };
+          fs.writeFileSync('frontend/dist/bms-web/browser/assets/config.js',
+            `window.BMS_CONFIG = ${JSON.stringify(config)};\n`);
+          NODE
+
+      - name: Configure kubectl
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          EKS_CLUSTER_NAME: ${{ vars.EKS_CLUSTER_NAME }}
+        run: aws eks update-kubeconfig --region "$AWS_REGION" --name "$EKS_CLUSTER_NAME"
+
+      - name: Deploy backend to environment overlay
+        env:
+          ECR_REGISTRY: ${{ steps.ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+          DEPLOY_ENVIRONMENT: ${{ vars.DEPLOY_ENVIRONMENT }}
+        run: |
+          set -euo pipefail
+          overlay="infra/k8s/overlays/${DEPLOY_ENVIRONMENT}"
+          test -f "${overlay}/kustomization.yaml"
+          cd "$overlay"
+          kustomize edit set image             ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/bms/seat-inventory="${ECR_REGISTRY}/bms/seat-inventory:${IMAGE_TAG}"             ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/bms/booking="${ECR_REGISTRY}/bms/booking:${IMAGE_TAG}"             ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/bms/payment="${ECR_REGISTRY}/bms/payment:${IMAGE_TAG}"             ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/bms/catalog="${ECR_REGISTRY}/bms/catalog:${IMAGE_TAG}"
+          cd -
+          kubectl apply -k "$overlay"
+          kubectl rollout status deployment/seat-inventory -n bms --timeout=5m
+          kubectl rollout status deployment/booking -n bms --timeout=5m
+          kubectl rollout status deployment/payment -n bms --timeout=5m
+          kubectl rollout status deployment/catalog -n bms --timeout=5m
+
+      - name: Publish static app and invalidate CloudFront
+        env:
+          FRONTEND_BUCKET: ${{ vars.FRONTEND_BUCKET }}
+          CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+        run: |
+          aws s3 sync frontend/dist/bms-web/browser "s3://${FRONTEND_BUCKET}" --delete
+          aws cloudfront create-invalidation --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" --paths "/*"
+
+      - name: Smoke test public catalog endpoint
+        env:
+          SMOKE_TEST_URL: ${{ vars.SMOKE_TEST_URL }}
+        run: curl --fail --silent --show-error "$SMOKE_TEST_URL"

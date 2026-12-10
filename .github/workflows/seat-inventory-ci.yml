@@ -1,0 +1,21 @@
+name: seat-inventory-ci
+on:
+  push:
+    paths: ["services/seat-inventory-service/**"]
+  pull_request:
+    paths: ["services/seat-inventory-service/**"]
+jobs:
+  test-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Test and package
+        working-directory: services/seat-inventory-service
+        run: mvn -B verify
+      - name: Build container
+        run: docker build -t bms/seat-inventory:${{ github.sha }} services/seat-inventory-service

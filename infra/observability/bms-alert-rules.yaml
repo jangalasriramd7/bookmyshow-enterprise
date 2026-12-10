@@ -1,0 +1,44 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: bms-service-alerts
+  namespace: bms
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: bms.availability
+      rules:
+        - alert: BmsServiceDown
+          expr: up{namespace="bms",job=~"seat-inventory|booking|payment|catalog"} == 0
+          for: 2m
+          labels: { severity: critical }
+          annotations:
+            summary: "A BookMyShow backend service is down"
+            runbook_url: "docs/runbooks/incident-response.md"
+        - alert: BmsHigh5xxRate
+          expr: sum(rate(http_server_requests_seconds_count{namespace="bms",status=~"5.."}[5m])) by (application) / clamp_min(sum(rate(http_server_requests_seconds_count{namespace="bms"}[5m])) by (application), 0.001) > 0.03
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "5xx rate exceeds 3% for 5 minutes"
+        - alert: BmsHighP95Latency
+          expr: histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{namespace="bms"}[5m])) by (le, application, uri)) > 0.8
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "P95 API latency exceeds 800ms"
+    - name: bms.dependencies
+      rules:
+        - alert: BmsHikariPoolSaturated
+          expr: hikaricp_connections_pending > 0
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "Requests are waiting for database connections"
+        - alert: BmsJvmHeapPressure
+          expr: jvm_memory_used_bytes{area="heap"} / jvm_memory_max_bytes{area="heap"} > 0.88
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "JVM heap use exceeds 88%"
