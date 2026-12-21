@@ -55,3 +55,8 @@ Terraform infrastructure lives in `infra/terraform` and provisions VPC, private 
 Platform add-on installation, database/secret bootstrap and Kafka topic provisioning scripts are under `infra/aws`. Prometheus/Grafana, OpenTelemetry-to-X-Ray configuration and alert rules are under `infra/observability`. Load/chaos test harnesses and operational runbooks are under `tests/` and `docs/runbooks/`.
 
 Start with `docs/phase-6-production-operations.md` and `infra/terraform/README.md`. AWS resources are not created by this repository automatically. Review Terraform plans and expected AWS charges before applying. The EKS API is private by default and the production deployment workflow expects a self-hosted runner inside the VPC.
+
+
+## Engineering portfolio case study
+
+See [`docs/portfolio/`](docs/portfolio/README.md) for the client-facing booking-engine case study, architecture decisions, reliability test plan, reproducible performance-report template and demo walkthrough. Performance claims are intentionally marked as unmeasured until supported by captured test evidence.
